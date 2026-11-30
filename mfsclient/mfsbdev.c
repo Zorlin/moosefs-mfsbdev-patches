@@ -692,12 +692,19 @@ char* linkname_generate(char *linkname,const char *masterhost,const char *master
 	return ln;
 }
 
-/* Keep the slot reserved even while its kernel capacity is zero. */
+/* Keep the slot reserved even while its kernel capacity is zero.
+ * Do not use flock here: udev defers events for a block device while
+ * another process holds an exclusive flock on it. */
 static int nbd_lock_device(const char *device) {
+	struct flock fl;
 	int fd,err;
 
+	memset(&fl,0,sizeof(fl));
+	fl.l_type = F_WRLCK;
+	fl.l_whence = SEEK_SET;
+
 	fd = open(device,O_RDWR|O_CLOEXEC);
-	if (fd>=0 && flock(fd,LOCK_EX|LOCK_NB)<0) {
+	if (fd>=0 && fcntl(fd,F_OFD_SETLK,&fl)<0) {
 		err = errno;
 		close(fd);
 		errno = err;
