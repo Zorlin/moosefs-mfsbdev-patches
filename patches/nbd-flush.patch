@@ -1,0 +1,42 @@
+From d9d4bea7eb36a6fac21a3e41ae5ef48b11b5d423 Mon Sep 17 00:00:00 2001
+From: Benjamin Arntzen <zorlin@gmail.com>
+Date: Mon, 30 Nov 2026 17:28:37 +0800
+Subject: [PATCH] mfsbdev: advertise and handle NBD flush requests
+
+---
+ mfsclient/mfsbdev.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/mfsclient/mfsbdev.c b/mfsclient/mfsbdev.c
+index dee456d..590c584 100644
+--- a/mfsclient/mfsbdev.c
++++ b/mfsclient/mfsbdev.c
+@@ -276,7 +276,6 @@ void nbd_worker_fn(void *data,uint32_t workerscnt) {
+ 			mfs_fsync(nbdcp->mfsfd);
+ 			r->status = 0;
+ 			break;
+-#ifdef NBD_CMD_FLUSH
+ 		case NBD_CMD_FLUSH:
+ 			if (nbdcp->flags & FLAG_READONLY) {
+ 				r->status = EROFS;
+@@ -285,7 +284,7 @@ void nbd_worker_fn(void *data,uint32_t workerscnt) {
+ 			} else {
+ 				r->status = 0;
+ 			}
+-#endif
++			break;
+ 		default:
+ 			// ignore other commands
+ 			r->status = 0;
+@@ -474,7 +473,7 @@ int nbd_open_device(nbdcommon *nbdcp,char errmsg[NBD_ERR_SIZE]) {
+ 		return -1;
+ 	}
+ 
+-#if defined NBD_SET_FLAGS && defined NBD_FLAG_SEND_FLUSH && defined NBD_CMD_FLUSH
++#if defined NBD_SET_FLAGS && defined NBD_FLAG_SEND_FLUSH
+ 	err = ioctl(nbdcp->nbdfd, NBD_SET_FLAGS, NBD_FLAG_SEND_FLUSH);
+ 
+ 	if (err<0) {
+-- 
+2.47.3
+
